@@ -1,0 +1,176 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider             = "prisma-client-py"
+  interface            = "asyncio"
+  recursive_type_depth = 5
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt
+
+  agents   Agent[]
+  threads  Thread[]
+  projects Project[]
+  teams    Team[]
+}
+
+model Agent {
+  id          String   @id
+  name        String
+  description String?
+  public      Boolean  @default(false)
+  config      Json
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt
+
+  user   User?   @relation(fields: [userId], references: [id])
+  userId String? @db.Uuid
+
+  teamAgents TeamAgent[]
+}
+
+model Thread {
+  id            String    @id @default(uuid()) @db.Uuid
+  name          String
+  query         String
+  sandboxId     String    @default("")
+  sandboxExpiry DateTime?
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt
+  hidden        Boolean   @default(false)
+
+  user   User?   @relation(fields: [userId], references: [id])
+  userId String? @db.Uuid
+
+  messages Message[]
+
+  agentMessage AgentMessage?
+}
+
+model AgentMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  messages  Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt
+
+  Thread   Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  threadId String @unique @db.Uuid
+}
+
+model Message {
+  id        String   @id @default(uuid()) @db.Uuid
+  role      String
+  content   Json
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  thread   Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  threadId String @db.Uuid
+}
+
+model Team {
+  id                 String   @id @default(uuid()) @db.Uuid
+  name               String
+  description        String?
+  orchestratorPrompt String   @map("orchestrator_prompt")
+  public             Boolean  @default(false)
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt
+
+  user   User?   @relation(fields: [userId], references: [id])
+  userId String? @db.Uuid
+
+  teamAgents TeamAgent[]
+  project    Project[]
+}
+
+model TeamAgent {
+  id        String   @id @default(uuid()) @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  team    Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId  String @db.Uuid
+  agent   Agent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agentId String
+
+  @@unique([teamId, agentId])
+}
+
+model Project {
+  id          String  @id @default(cuid())
+  name        String
+  description String
+  plan        String?
+
+  tasks Task[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  User      User?    @relation(fields: [userId], references: [id])
+  userId    String?  @db.Uuid
+
+  projectAgentMessage ProjectAgentMessage?
+  ProjectMessages     ProjectMessages[]
+
+  Team   Team?   @relation(fields: [teamId], references: [id])
+  teamId String? @db.Uuid
+}
+
+model ProjectMessages {
+  id        String   @id @default(uuid()) @db.Uuid
+  role      String
+  content   Json
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String
+}
+
+model ProjectAgentMessage {
+  id        String   @id @default(uuid()) @db.Uuid
+  messages  Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt
+
+  Project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String  @unique
+}
+
+model Task {
+  id          String @id @default(cuid())
+  name        String
+  description String
+  agentId     String
+
+  status TaskStatus @default(IDLE)
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum TaskStatus {
+  IDLE
+  QUEUED
+  RUNNING
+  PAUSED
+  COMPLETED
+  FAILED
+}

@@ -1,0 +1,11 @@
+[project]
+name = "python"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "boto3>=1.40.52",
+    "markitdown[all]>=0.1.3",
+    "strands-agents-tools>=0.2.11",
+]

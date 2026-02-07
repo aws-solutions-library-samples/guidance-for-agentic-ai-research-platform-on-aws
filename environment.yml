@@ -1,0 +1,13 @@
+name: ai-research-platform
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.13
+  - boto3==1.41.1
+  - awscli==2.31.1
+  - nodejs==22.19.0
+  - uv
+  - pip
+  - pip:
+    - git-remote-s3
