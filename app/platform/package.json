@@ -24,7 +24,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@hookform/resolvers": "^5.2.2",
     "@mohtasham/md-to-docx": "^2.4.0",
-    "@orpc/client": "^1.9.2",
+    "@orpc/client": "^1.13.6",
     "@orpc/json-schema": "^1.9.3",
     "@orpc/openapi": "^1.9.2",
     "@orpc/server": "^1.9.2",
